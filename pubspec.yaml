@@ -1,5 +1,5 @@
 name: car_maintenance_app
-description: A Flutter app for cars and maintenance tracking.
+description: Современное Flutter-приложение для учета автомобиля и ТО.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -8,6 +8,8 @@ environment:
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   sqflite: ^2.3.3+1
   path: ^1.9.0

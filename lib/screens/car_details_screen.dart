@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/car.dart';
 import '../models/maintenance.dart';
 import '../services/database_service.dart';
+import '../widgets/empty_state_widget.dart';
+import '../widgets/maintenance_card.dart';
 import 'add_maintenance_screen.dart';
 
 class CarDetailsScreen extends StatefulWidget {
@@ -16,57 +17,114 @@ class CarDetailsScreen extends StatefulWidget {
 }
 
 class _CarDetailsScreenState extends State<CarDetailsScreen> {
-  final _db = DatabaseService.instance;
+  // Параллельно отображаем список ТО и общую сумму затрат.
+  final DatabaseService _db = DatabaseService.instance;
   late Future<List<Maintenance>> _maintenanceFuture;
+  late Future<double> _totalCostFuture;
 
   @override
   void initState() {
     super.initState();
-    _loadMaintenance();
+    _refresh();
   }
 
-  void _loadMaintenance() {
+  void _refresh() {
     setState(() {
-      _maintenanceFuture = _db.getMaintenancesByCarId(widget.car.id!);
+      _maintenanceFuture = _db.getMaintenanceByCarId(widget.car.id!);
+      _totalCostFuture = _db.getTotalCostByCarId(widget.car.id!);
     });
   }
 
-  Future<void> _addMaintenance() async {
+  Future<void> _openAddMaintenance() async {
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => AddMaintenanceScreen(carId: widget.car.id!),
       ),
     );
-    _loadMaintenance();
+    _refresh();
   }
 
-  Future<void> _deleteMaintenance(int id) async {
-    await _db.deleteMaintenance(id);
-    _loadMaintenance();
+  Future<void> _deleteMaintenance(Maintenance item) async {
+    try {
+      await _db.deleteMaintenance(item.id!);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Запись ТО удалена')),
+      );
+      _refresh();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось удалить запись ТО')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme;
+
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.car.brand} ${widget.car.model}')),
+      appBar: AppBar(title: Text(widget.car.fullName)),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Год выпуска: ${widget.car.year}'),
-                Text('Пробег: ${widget.car.mileage} км'),
-                const SizedBox(height: 12),
-                const Text(
-                  'История ТО',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+          Hero(
+            tag: 'car-${widget.car.id}',
+            child: Card(
+              margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.directions_car_filled_rounded, color: color.primary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.car.fullName,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          Text('Год: ${widget.car.year}'),
+                          Text('Пробег: ${widget.car.mileage} км'),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: FutureBuilder<double>(
+              future: _totalCostFuture,
+              builder: (context, snapshot) {
+                final total = snapshot.data ?? 0;
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: color.primaryContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    'Общие расходы на ТО: ${total.toStringAsFixed(2)} ₽',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: color.onPrimaryContainer,
+                        ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 10),
           Expanded(
             child: FutureBuilder<List<Maintenance>>(
               future: _maintenanceFuture,
@@ -75,27 +133,32 @@ class _CarDetailsScreenState extends State<CarDetailsScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
 
-                final list = snapshot.data ?? [];
-                if (list.isEmpty) {
-                  return const Center(child: Text('ТО пока не добавлены'));
+                if (snapshot.hasError) {
+                  return const EmptyStateWidget(
+                    icon: Icons.error_outline_rounded,
+                    title: 'Ошибка',
+                    subtitle: 'Не удалось загрузить данные по ТО.',
+                  );
                 }
 
-                return ListView.builder(
+                final list = snapshot.data ?? [];
+                if (list.isEmpty) {
+                  return const EmptyStateWidget(
+                    icon: Icons.build_circle_outlined,
+                    title: 'ТО отсутствует',
+                    subtitle: 'Добавьте первую запись о техническом обслуживании.',
+                  );
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
                   itemCount: list.length,
-                  itemBuilder: (context, index) {
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (_, index) {
                     final item = list[index];
-                    return ListTile(
-                      title: Text(item.type),
-                      subtitle: Text(
-                        'Пробег: ${item.mileage} км\n'
-                        'Дата: ${DateFormat('dd.MM.yyyy').format(item.date)}\n'
-                        'Стоимость: ${item.cost.toStringAsFixed(2)} ₽',
-                      ),
-                      isThreeLine: true,
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _deleteMaintenance(item.id!),
-                      ),
+                    return MaintenanceCard(
+                      maintenance: item,
+                      onDelete: () => _deleteMaintenance(item),
                     );
                   },
                 );
@@ -104,9 +167,10 @@ class _CarDetailsScreenState extends State<CarDetailsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _addMaintenance,
-        child: const Icon(Icons.add),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openAddMaintenance,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Добавить ТО'),
       ),
     );
   }

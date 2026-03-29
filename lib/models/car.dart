@@ -13,6 +13,24 @@ class Car {
     required this.mileage,
   });
 
+  String get fullName => '$brand $model';
+
+  Car copyWith({
+    int? id,
+    String? brand,
+    String? model,
+    int? year,
+    int? mileage,
+  }) {
+    return Car(
+      id: id ?? this.id,
+      brand: brand ?? this.brand,
+      model: model ?? this.model,
+      year: year ?? this.year,
+      mileage: mileage ?? this.mileage,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,

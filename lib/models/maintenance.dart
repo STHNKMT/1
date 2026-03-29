@@ -15,6 +15,24 @@ class Maintenance {
     required this.cost,
   });
 
+  Maintenance copyWith({
+    int? id,
+    int? carId,
+    String? type,
+    int? mileage,
+    DateTime? date,
+    double? cost,
+  }) {
+    return Maintenance(
+      id: id ?? this.id,
+      carId: carId ?? this.carId,
+      type: type ?? this.type,
+      mileage: mileage ?? this.mileage,
+      date: date ?? this.date,
+      cost: cost ?? this.cost,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'id': id,
