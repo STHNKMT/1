@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">АвтоУчет</string>
+    <string name="today_label">Сегодня</string>
+
+    <string-array name="maintenance_types">
+        <item>Замена масла</item>
+        <item>Замена фильтра</item>
+        <item>Тормоза</item>
+        <item>Свечи зажигания</item>
+        <item>Шины</item>
+        <item>Диагностика</item>
+        <item>Другое</item>
+    </string-array>
+</resources>

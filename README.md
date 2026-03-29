@@ -1,79 +1,97 @@
-# 🚗 АвтоУчет — Flutter-приложение для учета автомобиля и ТО
+# 🚗 АвтоУчет (Kotlin + Room)
 
-Современное Flutter-приложение (Material 3) для ведения списка автомобилей и учета расходов на техническое обслуживание.
+Полностью готовое Android-приложение на **Kotlin** для учета автомобилей и технического обслуживания в стиле приложений типа Drivvo/Fuelio.
 
-## Возможности
+## Что умеет приложение
 
-- Добавление и удаление автомобилей
-- Просмотр карточек автомобилей на главном экране
-- Экран деталей автомобиля с историей ТО
-- Добавление записей ТО (тип, пробег, дата, стоимость)
-- Автоматический подсчет общей суммы расходов на ТО
-- Локальное хранение данных в SQLite (sqflite)
+- Список автомобилей на главном экране (`RecyclerView + CardView`)
+- Добавление автомобиля (марка, модель, год, пробег)
+- Экран деталей автомобиля:
+  - информация об авто
+  - список ТО
+  - общая сумма расходов
+- Добавление ТО:
+  - тип ТО через `Spinner`
+  - пробег
+  - дата через `DatePicker`
+  - стоимость
+- Локальная БД через **Room** (`Car` ↔ `Maintenance`, связь 1:N)
 
-## Технологии
+## Стек технологий
 
-- Flutter + Material 3
-- SQLite (`sqflite`)
-- `path` для пути к БД
-- `intl` для форматирования дат
+- Kotlin
+- AndroidX + Material Design 3
+- Room (SQLite)
+- RecyclerView, CardView
+- Coroutines (`lifecycleScope`)
 
 ## Структура проекта
 
 ```text
-lib/
-  main.dart
-  models/
-    car.dart
-    maintenance.dart
-  screens/
-    home_screen.dart
-    add_car_screen.dart
-    car_details_screen.dart
-    add_maintenance_screen.dart
-  services/
-    database_service.dart
-  widgets/
-    car_card.dart
-    maintenance_card.dart
-    empty_state_widget.dart
-pubspec.yaml
-README.md
+CarCare/
+  settings.gradle
+  build.gradle
+  gradle.properties
+  app/
+    build.gradle
+    proguard-rules.pro
+    src/main/
+      AndroidManifest.xml
+      java/com/example/carcare/
+        MainActivity.kt
+        data/
+          Car.kt
+          Maintenance.kt
+          CarDao.kt
+          MaintenanceDao.kt
+          AppDatabase.kt
+        ui/
+          HomeActivity.kt
+          AddCarActivity.kt
+          CarDetailActivity.kt
+          AddMaintenanceActivity.kt
+          adapters/
+            CarAdapter.kt
+            MaintenanceAdapter.kt
+        utils/
+          Extensions.kt
+      res/
+        layout/
+        drawable/
+        values/
+        anim/
 ```
 
-## Скриншоты (описание)
+## Инструкция по запуску
 
-1. **Главный экран** — красивый список карточек автомобилей с кнопкой `Добавить авто`.
-2. **Добавление автомобиля** — форма с валидацией (марка, модель, год, пробег).
-3. **Детали автомобиля** — карточка авто, список ТО, блок общей суммы расходов.
-4. **Добавление ТО** — форма с выбором даты, пробега, типа и стоимости.
+1. Скачайте проект.
+2. Откройте Android Studio → **File → Open** → выберите папку проекта.
+3. Дождитесь Gradle Sync.
+4. Выполните **Build → Make Project**.
+5. Запустите на эмуляторе или реальном устройстве (**Run app**).
 
-## Как запустить проект
+## Зависимости
 
-### 1) Установите Flutter
+Основные зависимости находятся в `app/build.gradle`:
 
-- Инструкция: https://docs.flutter.dev/get-started/install
-- Проверьте установку:
+- `com.google.android.material:material`
+- `androidx.recyclerview:recyclerview`
+- `androidx.cardview:cardview`
+- `androidx.room:room-runtime`
+- `androidx.room:room-ktx`
+- `androidx.room:room-compiler` (kapt)
 
-```bash
-flutter --version
-```
+## Возможные проблемы и решения
 
-### 2) Установите зависимости
+- **Gradle sync failed**:
+  - проверьте интернет-соединение
+  - нажмите *File → Sync Project with Gradle Files*
+- **SDK not found**:
+  - установите Android SDK Platform 34 в SDK Manager
+- **Kotlin/Gradle version mismatch**:
+  - используйте Android Studio Giraffe+ / Hedgehog+
+  - пересинхронизируйте проект
 
-```bash
-flutter pub get
-```
+## Примечание
 
-### 3) Запустите приложение
-
-```bash
-flutter run
-```
-
-> Приложение поддерживает Android/iOS (в зависимости от настроенной платформы в вашем Flutter-проекте).
-
-## Примечания
-
-- Все тексты интерфейса сделаны на русском языке.
-- Данные сохраняются локально на устройстве и доступны после перезапуска.
+Все тексты интерфейса в приложении сделаны на русском языке.
